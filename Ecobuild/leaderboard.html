@@ -82,7 +82,7 @@
                 if(!data.length) { c.innerHTML+='<div style="padding:20px;text-align:center;">No cities yet.</div>'; return; }
                 
                 data.forEach((e, i) => {
-                    let val = sort==='money' ? '$'+parseInt(e.money).toLocaleString() : (sort==='level'?e.city_level:e.green_score);
+                    let val = sort==='money' ? '$'+Number.parseInt(e.money).toLocaleString() : (sort==='level'?e.city_level:e.green_score);
                     c.innerHTML += `
                         <div class="row">
                             <div>${i+1}</div>

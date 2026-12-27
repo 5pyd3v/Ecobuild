@@ -1,4 +1,7 @@
-FROM nginx:alpine
+FROM nginxinc/nginx-unprivileged:alpine
+
+USER root
+RUN apk upgrade --no-cache
 
 # Copy frontend files
 COPY *.html /usr/share/nginx/html/
@@ -7,4 +10,6 @@ COPY *.html /usr/share/nginx/html/
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Expose Nginx port
+USER nginx
+
 EXPOSE 80

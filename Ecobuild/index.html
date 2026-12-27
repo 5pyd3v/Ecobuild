@@ -96,6 +96,8 @@
         input:focus { outline: none; border-color: #0984e3; }
         .message-box { padding: 12px; border-radius: 8px; margin-bottom: 10px; display: none; font-weight: bold; color: white; }
         .error { background: #ff7675; } .success { background: #00b894; }
+        button.info-link { background: none; border-width: 0 0 2px; font-family: inherit; }
+        button.close { background: none; border: 0; padding: 0; line-height: 1; }
     </style>
 </head>
 <body>
@@ -111,13 +113,13 @@
             <button class="btn btn-login" onclick="openModal('loginModal')">Login</button>
             <button class="btn btn-signup" onclick="location.href='signup.html'">Sign Up</button>
             
-            <div class="info-link" onclick="openModal('rulesModal')">📖 Game Rules & Guide</div>
+            <button type="button" class="info-link" onclick="openModal('rulesModal')">📖 Game Rules & Guide</button>
         </div>
     </div>
 
     <div id="rulesModal" class="modal">
         <div class="modal-content">
-            <span class="close" onclick="closeModal('rulesModal')">&times;</span>
+            <button type="button" class="close" aria-label="Close" onclick="closeModal('rulesModal')">&times;</button>
             <h2 style="color:#2d3436; text-align:center;">About EcoBuild</h2>
             
             <div class="rules-section">
@@ -151,12 +153,12 @@
 
     <div id="loginModal" class="modal">
         <div class="modal-content" style="max-width: 400px;">
-            <span class="close" onclick="closeModal('loginModal')">&times;</span>
+            <button type="button" class="close" aria-label="Close" onclick="closeModal('loginModal')">&times;</button>
             <h2 style="margin-bottom:20px; color:#0984e3;">Mayor Login</h2>
             <div id="loginMsg" class="message-box"></div>
             <form onsubmit="handleLogin(event)">
-                <input type="text" id="username" placeholder="Username or Email" required>
-                <input type="password" id="password" placeholder="Password" required>
+                <input type="text" id="username" placeholder="Username or Email" aria-label="Username or Email" required>
+                <input type="password" id="password" placeholder="Password" aria-label="Password" required>
                 <button type="submit" class="btn btn-login" style="margin-top:20px;">Enter City</button>
             </form>
         </div>

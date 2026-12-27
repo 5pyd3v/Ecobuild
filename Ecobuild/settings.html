@@ -28,6 +28,7 @@
         .btn:active { border-bottom: 0; transform: translateY(4px); margin-top: 14px; }
         .back { display: block; margin-top: 20px; color: #555; text-decoration: none; font-weight: bold; }
         
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         /* Switch */
         .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
         .switch input { opacity: 0; width: 0; height: 0; }
@@ -44,9 +45,9 @@
         <h1>⚙️ Settings</h1>
         <div id="msg" style="margin-bottom:10px; color:#00b894; display:none; font-weight:bold;">Saved!</div>
         <form onsubmit="save(event)">
-            <div class="group"><span>Sound FX</span><label class="switch"><input type="checkbox" id="audio"><span class="slider"></span></label></div>
-            <div class="group"><span>Graphics</span><select id="graphics"><option value="low">Low</option><option value="medium">Medium</option></select></div>
-            <div class="group"><span>Difficulty</span><select id="difficulty"><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
+            <div class="group"><span>Sound FX</span><label class="switch" for="audio"><span class="sr-only">Sound FX</span><input type="checkbox" id="audio" aria-label="Sound FX"><span class="slider"></span></label></div>
+            <div class="group"><label for="graphics">Graphics</label><select id="graphics" aria-label="Graphics"><option value="low">Low</option><option value="medium">Medium</option></select></div>
+            <div class="group"><label for="difficulty">Difficulty</label><select id="difficulty" aria-label="Difficulty"><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
             <button class="btn">Save Changes</button>
         </form>
         <a href="home.html" class="back">← Back</a>

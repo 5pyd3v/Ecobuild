@@ -48,11 +48,11 @@
             <h1>New Mayor</h1>
             <div id="messageBox" class="message-box"></div>
             <form onsubmit="handleSignup(event)">
-                <input type="text" id="fullName" placeholder="Full Name" required>
-                <input type="text" id="username" placeholder="Username" required>
-                <input type="email" id="email" placeholder="Email" required>
-                <input type="password" id="password" placeholder="Password (min 6 chars)" required>
-                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                <input type="text" id="fullName" placeholder="Full Name" aria-label="Full Name" required>
+                <input type="text" id="username" placeholder="Username" aria-label="Username" required>
+                <input type="email" id="email" placeholder="Email" aria-label="Email" required>
+                <input type="password" id="password" placeholder="Password (min 6 chars)" aria-label="Password" required>
+                <input type="password" id="confirmPassword" placeholder="Confirm Password" aria-label="Confirm Password" required>
                 <button type="submit" class="btn">Start Building</button>
             </form>
             <a href="index.html" class="link">← Back to Login</a>
