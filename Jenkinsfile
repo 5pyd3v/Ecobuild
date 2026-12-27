@@ -99,7 +99,7 @@ pipeline {
                         for name in frontend backend; do
                           img=ecobuild-\$name:\$TAG
                           trivy image --severity HIGH,CRITICAL --ignore-unfixed --format table --output reports/trivy-\$name.txt "\$img"
-                          trivy image --severity CRITICAL --ignore-unfixed --exit-code ${exitCode} "\$img"
+                          trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code ${exitCode} "\$img"
                         done
                     """
                 }
