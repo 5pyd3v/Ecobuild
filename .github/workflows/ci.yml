@@ -1,0 +1,35 @@
+name: EcoBuild CI
+on:
+  push:
+    branches: [main, dev, "feature/**", "fix/**"]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP lint
+        run: for f in Ecobuild/php/*.php; do docker run --rm -v "$PWD:/src" -w /src php:8.3-cli php -l "$f"; done
+      - name: Build images
+        run: |
+          docker build --pull -t ecobuild-frontend:local -f Ecobuild/Dockerfile.frontend Ecobuild
+          docker build --pull -t ecobuild-backend:local -f Ecobuild/Dockerfile Ecobuild
+      - name: Trivy image scan (fail on critical)
+        run: |
+          for name in frontend backend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 \
+              image --severity CRITICAL --ignore-unfixed --exit-code 1 ecobuild-$name:local
+          done
+      - name: Selenium and Playwright UI tests
+        run: sh ci/ui-tests.sh
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
