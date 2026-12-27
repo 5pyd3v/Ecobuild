@@ -19,11 +19,11 @@ jobs:
         run: |
           docker build --pull -t ecobuild-frontend:local -f Ecobuild/Dockerfile.frontend Ecobuild
           docker build --pull -t ecobuild-backend:local -f Ecobuild/Dockerfile Ecobuild
-      - name: Trivy image scan (fail on critical)
+      - name: Trivy image scan (fail on high and critical)
         run: |
           for name in frontend backend; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 \
-              image --severity CRITICAL --ignore-unfixed --exit-code 1 ecobuild-$name:local
+              image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ecobuild-$name:local
           done
       - name: Selenium and Playwright UI tests
         run: sh ci/ui-tests.sh
