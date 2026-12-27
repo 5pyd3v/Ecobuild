@@ -42,4 +42,4 @@ grafana_version: "12.0.0"
 # Swap on both servers (Jenkins/Minikube and SonarQube are memory hungry)
 swap_mb: 4096
 alertmanager_version: "v0.28.1"
-cadvisor_version: "v0.52.1"
+cadvisor_version: "0.55.1"
