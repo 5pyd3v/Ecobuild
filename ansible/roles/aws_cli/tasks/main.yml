@@ -1,0 +1,14 @@
+---
+- name: Check for the AWS CLI
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: awscli
+
+- name: Install AWS CLI v2 (needed to log in to ECR)
+  ansible.builtin.shell: |
+    set -e
+    curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip
+    unzip -oq /tmp/awscli.zip -d /tmp
+    /tmp/aws/install --update
+  when: not awscli.stat.exists
+  changed_when: true

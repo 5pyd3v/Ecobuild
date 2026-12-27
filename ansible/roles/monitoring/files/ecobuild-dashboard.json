@@ -1,6 +1,6 @@
 {
   "uid": "ecobuild-overview",
-  "title": "EcoBuild — DevOps Overview",
+  "title": "EcoBuild \u2014 DevOps Overview",
   "tags": [
     "ecobuild",
     "devops"
@@ -1065,7 +1065,7 @@
     {
       "id": 10,
       "type": "row",
-      "title": "Infrastructure (master + tools EC2)",
+      "title": "Infrastructure (app, CI and monitoring servers)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1374,6 +1374,62 @@
           "mode": "multi"
         }
       }
+    },
+    {
+      "id": 25,
+      "title": "Container CPU",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{job=\"containers\",name!=\"\"}[2m])) * 100",
+          "legendFormat": "{{name}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "Container memory",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 53,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (name) (container_memory_working_set_bytes{job=\"containers\",name!=\"\"})",
+          "legendFormat": "{{name}}",
+          "refId": "A"
+        }
+      ]
     }
   ],
   "templating": {

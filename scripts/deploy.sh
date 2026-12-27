@@ -3,12 +3,12 @@
 # EcoBuild — the ONE command that builds everything. Run it in AWS CloudShell
 # (or any Linux shell with AWS credentials):
 #
-#   git clone https://github.com/AhmedHassan673/Ecobuild.git && cd Ecobuild
+#   git clone https://github.com/5pyd3v/Ecobuild.git && cd Ecobuild
 #   ./scripts/deploy.sh
 #
 # What happens, with no further input:
-#   Terraform creates both EC2 instances, firewall, SSH key and passwords
-#   → the master configures itself + the tools server with Ansible on
+#   Terraform creates all three EC2 instances, firewall, SSH key and passwords
+#   → the CI server configures all three with Ansible on
 #     first boot → Jenkins starts the CI/CD pipeline automatically.
 # =============================================================================
 set -euo pipefail
@@ -33,7 +33,7 @@ terraform version | head -1
 
 # --------------------------------------------------------- AWS account ------
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-$(aws configure get region 2>/dev/null || true)}}"
-REGION="${REGION:-ap-south-1}"
+REGION="${REGION:-ap-southeast-2}"
 aws sts get-caller-identity --query Arn --output text >/dev/null \
   || { echo "No AWS credentials. Run this in AWS CloudShell, or run 'aws configure' first."; exit 1; }
 echo "==> Deploying to $REGION as $(aws sts get-caller-identity --query Arn --output text)"

@@ -8,6 +8,7 @@ metadata:
   namespace: ecobuild
   labels: { app: ecobuild, tier: frontend }
 spec:
+  sessionAffinity: ClientIP
   type: NodePort
   selector: { app: ecobuild, tier: frontend }
   ports:

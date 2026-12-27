@@ -1,0 +1,17 @@
+---
+- name: SSH directory for Jenkins
+  ansible.builtin.file:
+    path: /var/lib/jenkins/.ssh
+    state: directory
+    owner: jenkins
+    group: jenkins
+    mode: "0700"
+
+- name: Key Jenkins uses to deploy to the app server
+  ansible.builtin.copy:
+    src: /home/ubuntu/.ssh/ecobuild.pem
+    dest: /var/lib/jenkins/.ssh/deploy.pem
+    remote_src: true
+    owner: jenkins
+    group: jenkins
+    mode: "0600"
