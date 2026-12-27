@@ -31,7 +31,7 @@
         --user "$(id -u):$(id -g)" \
         --group-add "$(stat -c %g /var/run/docker.sock)" \
         -e TRIVY_CACHE_DIR=/cache -e HOME=/tmp \
-        -e TRIVY_SERVER="http://{{ tools_private_ip }}:{{ trivy_server_port }}" \
+        -e TRIVY_SERVER="http://{{ ansible_default_ipv4.address }}:{{ trivy_server_port }}" \
         -e TRIVY_TOKEN="{{ trivy_server_token }}" \
         -v /var/run/docker.sock:/var/run/docker.sock \
         -v "$HOME/.cache/trivy:/cache" \
@@ -41,7 +41,7 @@
 
 - name: Check the master can reach the Trivy server
   ansible.builtin.uri:
-    url: "http://{{ tools_private_ip }}:{{ trivy_server_port }}/healthz"
+    url: "http://{{ ansible_default_ipv4.address }}:{{ trivy_server_port }}/healthz"
   register: trivy_reach
   until: trivy_reach.status == 200
   retries: 10

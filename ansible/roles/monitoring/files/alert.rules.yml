@@ -1,6 +1,13 @@
 groups:
   - name: ecobuild
     rules:
+      - alert: AppDown
+        expr: up{job="ecobuild-app"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "EcoBuild is down"
+
       - alert: TargetDown
         expr: up == 0
         for: 1m

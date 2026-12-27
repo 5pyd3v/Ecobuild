@@ -15,9 +15,15 @@ jenkins:
   globalNodeProperties:
     - envVars:
         env:
-          # SonarQube runs on the tools EC2 (reached over the VPC private network)
+          # SonarQube runs on this server
           - key: SONAR_HOST_URL
-            value: "http://{{ tools_private_ip }}:9000"
+            value: "http://localhost:9000"
+          - key: ECR_REGISTRY
+            value: "{{ ecr_registry }}"
+          - key: AWS_REGION
+            value: "{{ aws_region }}"
+          - key: APP_HOST
+            value: "{{ app_private_ip }}"
 
 security:
   globalJobDslSecurityConfiguration:
@@ -25,7 +31,7 @@ security:
 
 unclassified:
   location:
-    url: "http://{{ master_public_ip }}:8080/"
+    url: "http://{{ ci_public_ip }}:8080/"
 
 credentials:
   system:

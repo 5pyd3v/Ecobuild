@@ -1,14 +1,7 @@
-# ---------------------------------------------------------------------------
-# EcoBuild DevOps infrastructure — fully automatic.
-#
-#   master EC2 : Jenkins, Docker, Minikube (3-tier app), Git, Ansible
-#   tools  EC2 : Prometheus, Grafana, SonarQube, Trivy server
-#
-#   terraform apply  →  both EC2s + firewall + SSH key + random passwords
-#   master first boot (cloud-init) →  clones the repo and runs Ansible, which
-#                       configures the master itself and the tools EC2
-#   Jenkins (created by Ansible) → runs the CI/CD pipeline on its own
-# ---------------------------------------------------------------------------
+# EcoBuild DevOps infrastructure: three servers, built from code.
+#   app        : Minikube (3-tier app) and Docker Compose
+#   ci         : Jenkins, SonarQube, Trivy, Ansible
+#   monitoring : Prometheus, Alertmanager, Grafana (separate from CI/CD)
 
 data "aws_vpc" "default" {
   default = true
@@ -97,169 +90,153 @@ resource "local_sensitive_file" "private_key" {
 }
 
 # -------------------------------------------------------- Security groups ---
-resource "aws_security_group" "tools" {
-  name        = "${var.project_name}-tools-sg"
-  description = "Monitoring (Prometheus, Grafana) and security (SonarQube, Trivy)"
+locals {
+  servers = {
+    app        = { type = var.app_instance_type, disk = 30 }
+    ci         = { type = var.ci_instance_type, disk = 40 }
+    monitoring = { type = var.monitoring_instance_type, disk = 20 }
+  }
+  public_ports = {
+    app        = { web = 80, compose = 8080, kubernetes = 30080 }
+    ci         = { jenkins = 8080, sonarqube = 9000 }
+    monitoring = { grafana = 3000, prometheus = 9090, alertmanager = 9093 }
+  }
+  rules = merge([for s, ports in local.public_ports : {
+    for name, port in ports : "${s}-${name}" => { server = s, port = port }
+  }]...)
+  ecr_roles = { app = "AmazonEC2ContainerRegistryReadOnly", ci = "AmazonEC2ContainerRegistryPowerUser" }
+}
+
+resource "aws_security_group" "server" {
+  for_each    = local.servers
+  name        = "${var.project_name}-${each.key}-sg"
+  description = "EcoBuild ${each.key} server"
   vpc_id      = data.aws_vpc.default.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Grafana"
-    from_port   = 3000
-    to_port     = 3000
-    protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
-  }
-
-  ingress {
-    description = "Prometheus UI"
-    from_port   = 9090
-    to_port     = 9090
-    protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
-  }
-
-  ingress {
-    description = "SonarQube UI"
-    from_port   = 9000
-    to_port     = 9000
-    protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
-  }
-
-  ingress {
-    description = "SonarQube analysis upload from Jenkins on the master (inside the VPC)"
-    from_port   = 9000
-    to_port     = 9000
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.default.cidr_block]
-  }
-
-  ingress {
-    description = "Trivy server (from Jenkins on the master, inside the VPC)"
-    from_port   = 4954
-    to_port     = 4954
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.default.cidr_block]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = { Name = "${var.project_name}-tools-sg" }
+  tags        = { Name = "${var.project_name}-${each.key}-sg" }
 }
 
-resource "aws_security_group" "master" {
-  name        = "${var.project_name}-master-sg"
-  description = "Jenkins and the EcoBuild app"
-  vpc_id      = data.aws_vpc.default.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "EcoBuild app (public)"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Jenkins UI + GitHub webhooks"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Prometheus scraping node-exporter (from the tools server, inside the VPC)"
-    from_port   = 9100
-    to_port     = 9100
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.default.cidr_block]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = { Name = "${var.project_name}-master-sg" }
+resource "aws_vpc_security_group_egress_rule" "all" {
+  for_each          = local.servers
+  security_group_id = aws_security_group.server[each.key].id
+  ip_protocol       = "-1"
+  cidr_ipv4         = "0.0.0.0/0"
 }
 
-# ----------------------------------------------------------- Elastic IPs ---
-# Allocated first so the master's boot script already knows both addresses.
-resource "aws_eip" "master" {
-  domain = "vpc"
-  tags   = { Name = "${var.project_name}-master-eip" }
+resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  for_each          = local.servers
+  security_group_id = aws_security_group.server[each.key].id
+  ip_protocol       = "tcp"
+  from_port         = 22
+  to_port           = 22
+  cidr_ipv4         = "0.0.0.0/0"
 }
 
-resource "aws_eip" "tools" {
-  domain = "vpc"
-  tags   = { Name = "${var.project_name}-tools-eip" }
+resource "aws_vpc_security_group_ingress_rule" "internal" {
+  for_each          = local.servers
+  security_group_id = aws_security_group.server[each.key].id
+  ip_protocol       = "-1"
+  cidr_ipv4         = data.aws_vpc.default.cidr_block
 }
 
-# -------------------------------------------- Tools EC2 (monitoring + security) ---
-resource "aws_instance" "tools" {
+resource "aws_vpc_security_group_ingress_rule" "web" {
+  for_each          = local.rules
+  security_group_id = aws_security_group.server[each.value.server].id
+  ip_protocol       = "tcp"
+  from_port         = each.value.port
+  to_port           = each.value.port
+  cidr_ipv4         = var.admin_cidr
+  description       = each.key
+}
+
+# ------------------------------------------------------------- ECR + IAM ---
+resource "aws_ecr_repository" "images" {
+  for_each     = toset(["ecobuild-frontend", "ecobuild-backend"])
+  name         = each.key
+  force_delete = true
+}
+
+data "aws_iam_policy_document" "ec2_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "server" {
+  for_each           = local.ecr_roles
+  name               = "${var.project_name}-${each.key}-role"
+  assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "ecr" {
+  for_each   = local.ecr_roles
+  role       = aws_iam_role.server[each.key].name
+  policy_arn = "arn:aws:iam::aws:policy/${each.value}"
+}
+
+resource "aws_iam_instance_profile" "server" {
+  for_each = local.ecr_roles
+  name     = "${var.project_name}-${each.key}-profile"
+  role     = aws_iam_role.server[each.key].name
+}
+
+# ------------------------------------------------- Elastic IPs + servers ---
+resource "aws_eip" "server" {
+  for_each = local.servers
+  domain   = "vpc"
+  tags     = { Name = "${var.project_name}-${each.key}-eip" }
+}
+
+resource "aws_instance" "server" {
+  for_each               = { for k, v in local.servers : k => v if k != "ci" }
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.tools_instance_type
+  instance_type          = each.value.type
   key_name               = aws_key_pair.deployer.key_name
-  vpc_security_group_ids = [aws_security_group.tools.id]
+  vpc_security_group_ids = [aws_security_group.server[each.key].id]
+  iam_instance_profile   = each.key == "app" ? aws_iam_instance_profile.server["app"].name : null
 
   root_block_device {
-    volume_size = var.tools_disk_gb
+    volume_size = each.value.disk
     volume_type = "gp3"
   }
 
-  tags = { Name = "${var.project_name}-tools", Role = "monitoring-security" }
+  lifecycle { ignore_changes = [ami] }
+  tags = { Name = "${var.project_name}-${each.key}", Role = each.key }
 }
 
-resource "aws_eip_association" "tools" {
-  instance_id   = aws_instance.tools.id
-  allocation_id = aws_eip.tools.id
+resource "aws_eip_association" "server" {
+  for_each      = aws_instance.server
+  instance_id   = each.value.id
+  allocation_id = aws_eip.server[each.key].id
 }
 
-# ------------------------------------------------------------- Master EC2 ---
-resource "aws_instance" "master" {
+# The CI server configures all three servers with Ansible on first boot.
+resource "aws_instance" "ci" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.master_instance_type
+  instance_type          = local.servers.ci.type
   key_name               = aws_key_pair.deployer.key_name
-  vpc_security_group_ids = [aws_security_group.master.id]
+  vpc_security_group_ids = [aws_security_group.server["ci"].id]
+  iam_instance_profile   = aws_iam_instance_profile.server["ci"].name
 
   root_block_device {
-    volume_size = var.master_disk_gb
+    volume_size = local.servers.ci.disk
     volume_type = "gp3"
   }
 
-  # First-boot automation: clone repo → write inventory + secrets → run Ansible
-  # (CR characters are stripped in case the repo was cloned on Windows)
-  user_data = replace(templatefile("${path.module}/templates/master-setup.sh.tftpl", {
+  user_data = replace(templatefile("${path.module}/templates/ci-setup.sh.tftpl", {
     repo_url              = var.repo_url
     repo_branch           = var.repo_branch
     private_key           = tls_private_key.ssh.private_key_pem
-    master_public_ip      = aws_eip.master.public_ip
-    tools_public_ip       = aws_eip.tools.public_ip
-    tools_private_ip      = aws_instance.tools.private_ip
+    app_public_ip         = aws_eip.server["app"].public_ip
+    ci_public_ip          = aws_eip.server["ci"].public_ip
+    monitoring_public_ip  = aws_eip.server["monitoring"].public_ip
+    app_private_ip        = aws_instance.server["app"].private_ip
+    monitoring_private_ip = aws_instance.server["monitoring"].private_ip
+    ecr_registry          = split("/", aws_ecr_repository.images["ecobuild-frontend"].repository_url)[0]
+    aws_region            = var.aws_region
     jenkins_password      = random_password.jenkins.result
     sonar_admin_password  = random_password.sonar_admin.result
     sonar_db_password     = random_password.sonar_db.result
@@ -269,12 +246,12 @@ resource "aws_instance" "master" {
     trivy_token           = random_password.trivy_token.result
   }), "\r", "")
 
-  tags = { Name = "${var.project_name}-master", Role = "master" }
-
-  depends_on = [aws_eip_association.tools]
+  lifecycle { ignore_changes = [ami] }
+  tags       = { Name = "${var.project_name}-ci", Role = "ci" }
+  depends_on = [aws_eip_association.server]
 }
 
-resource "aws_eip_association" "master" {
-  instance_id   = aws_instance.master.id
-  allocation_id = aws_eip.master.id
+resource "aws_eip_association" "ci" {
+  instance_id   = aws_instance.ci.id
+  allocation_id = aws_eip.server["ci"].id
 }

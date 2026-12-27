@@ -14,6 +14,16 @@ services:
       - prometheus_data:/prometheus
     restart: unless-stopped
 
+  alertmanager:
+    image: prom/alertmanager:{{ alertmanager_version }}
+    container_name: alertmanager
+    network_mode: host
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:{{ grafana_version }}
     container_name: grafana

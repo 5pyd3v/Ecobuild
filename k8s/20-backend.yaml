@@ -1,6 +1,6 @@
 # Tier 2 â€” Application / logic tier (PHP 8.3 + Apache)
 # __TAG__ is replaced by the Jenkins pipeline with the build number.
-# One replica: PHP sessions are stored on local disk inside the pod.
+# Session affinity keeps a logged-in user on one pod (PHP sessions are local).
 apiVersion: v1
 kind: Service
 metadata:
@@ -8,6 +8,7 @@ metadata:
   namespace: ecobuild
   labels: { app: ecobuild, tier: backend }
 spec:
+  sessionAffinity: ClientIP
   selector: { app: ecobuild, tier: backend }
   ports:
     - name: http
@@ -21,7 +22,7 @@ metadata:
   namespace: ecobuild
   labels: { app: ecobuild, tier: backend }
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
     type: RollingUpdate
   selector:
@@ -42,7 +43,7 @@ spec:
             - containerPort: 80
           env:
             - name: DB_HOST
-              value: db
+              valueFrom: { configMapKeyRef: { name: ecobuild-config, key: DB_HOST } }
             - name: DB_NAME
               valueFrom: { secretKeyRef: { name: ecobuild-db, key: database } }
             - name: DB_USER

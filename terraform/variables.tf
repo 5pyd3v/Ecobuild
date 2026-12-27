@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region (deploy.sh uses CloudShell's region automatically)"
   type        = string
-  default     = "ap-south-1"
+  default     = "ap-southeast-2"
 }
 
 variable "project_name" {
@@ -11,9 +11,9 @@ variable "project_name" {
 }
 
 variable "repo_url" {
-  description = "Git repository the master clones and Jenkins builds (must contain this DevOps setup)"
+  description = "Git repository the CI server clones and Jenkins builds (must contain this DevOps setup)"
   type        = string
-  default     = "https://github.com/AhmedHassan673/Ecobuild.git"
+  default     = "https://github.com/5pyd3v/Ecobuild.git"
 }
 
 variable "repo_branch" {
@@ -21,26 +21,19 @@ variable "repo_branch" {
   default = "main"
 }
 
-variable "master_instance_type" {
-  description = "Master runs Jenkins + Docker builds + Minikube (the app); needs >= 8 GB RAM"
-  type        = string
-  default     = "t3.large"
+variable "app_instance_type" {
+  type    = string
+  default = "m7i-flex.large"
 }
 
-variable "tools_instance_type" {
-  description = "Tools server runs Prometheus, Grafana, SonarQube (+Postgres) and the Trivy server; needs >= 4 GB RAM"
-  type        = string
-  default     = "t3.medium"
+variable "ci_instance_type" {
+  type    = string
+  default = "m7i-flex.large"
 }
 
-variable "master_disk_gb" {
-  type    = number
-  default = 40
-}
-
-variable "tools_disk_gb" {
-  type    = number
-  default = 30
+variable "monitoring_instance_type" {
+  type    = string
+  default = "t3.small"
 }
 
 variable "admin_cidr" {

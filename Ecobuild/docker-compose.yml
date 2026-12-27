@@ -1,21 +1,21 @@
 
 services:
   frontend:
+    image: ${FRONTEND_IMAGE:-ecobuild-frontend:local}
     build:
       context: .
       dockerfile: Dockerfile.frontend
-    container_name: ecobuild-frontend
     ports:
-      - "8081:80"
+      - "${FRONTEND_PORT:-8080}:80"
     depends_on:
       - backend
     restart: unless-stopped
 
   backend:
+    image: ${BACKEND_IMAGE:-ecobuild-backend:local}
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ecobuild-backend
     environment:
       DB_HOST: db
       DB_NAME: ${MYSQL_DATABASE}
@@ -28,7 +28,6 @@ services:
 
   db:
     image: mysql:8.0
-    container_name: ecobuild-db
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
