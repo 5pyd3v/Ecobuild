@@ -20,3 +20,6 @@
     name: ubuntu
     groups: docker
     append: true
+
+- name: Reconnect so the new docker group applies
+  ansible.builtin.meta: reset_connection

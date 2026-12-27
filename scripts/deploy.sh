@@ -51,7 +51,7 @@ CREDS="$HOME/ecobuild-credentials.txt"
   terraform -chdir="$TF_DIR" output -json credentials | python3 -c '
 import json,sys
 for svc,c in json.load(sys.stdin).items():
-    print(f"{svc:10} user: {c[\"user\"]:6} password: {c[\"password\"]}")'
+    print(svc, c["user"], c["password"])
 } | tee "$CREDS"
 chmod 600 "$CREDS"
 
