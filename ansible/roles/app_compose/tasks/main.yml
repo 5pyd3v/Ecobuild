@@ -1,0 +1,33 @@
+---
+- name: Clone the project on the app server
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    version: "{{ repo_branch }}"
+    dest: /home/ubuntu/Ecobuild
+  become_user: ubuntu
+
+- name: Compose environment (database passwords, never in Git)
+  ansible.builtin.copy:
+    dest: /home/ubuntu/Ecobuild/Ecobuild/.env
+    owner: ubuntu
+    mode: "0600"
+    content: |
+      MYSQL_ROOT_PASSWORD={{ mysql_root_password }}
+      MYSQL_DATABASE={{ mysql_database }}
+      MYSQL_USER={{ mysql_user }}
+      MYSQL_PASSWORD={{ mysql_password }}
+      FRONTEND_PORT=8080
+  no_log: true
+
+- name: Run the three tiers with Docker Compose on port 8080
+  ansible.builtin.command: docker compose up -d --build
+  args:
+    chdir: /home/ubuntu/Ecobuild/Ecobuild
+  changed_when: true
+
+- name: Container metrics (cAdvisor)
+  ansible.builtin.shell: |
+    docker inspect cadvisor >/dev/null 2>&1 || docker run -d --name cadvisor --restart unless-stopped \
+      -p 8082:8080 -v /:/rootfs:ro -v /var/run:/var/run:ro -v /sys:/sys:ro \
+      -v /var/lib/docker/:/var/lib/docker:ro gcr.io/cadvisor/cadvisor:{{ cadvisor_version }}
+  changed_when: false

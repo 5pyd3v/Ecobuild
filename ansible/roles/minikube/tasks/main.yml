@@ -24,7 +24,7 @@
 - name: Check minikube status
   ansible.builtin.command: minikube status --format '{{ "{{" }}.Host{{ "}}" }}'
   become: true
-  become_user: jenkins
+  become_user: ubuntu
   register: minikube_status
   changed_when: false
   failed_when: false
@@ -39,7 +39,7 @@
     --addons=default-storageclass
     --addons=storage-provisioner
   become: true
-  become_user: jenkins
+  become_user: ubuntu
   when: "'Running' not in minikube_status.stdout"
   register: minikube_start
   changed_when: true
@@ -47,7 +47,7 @@
 - name: Wait for the node to be Ready
   ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=300s
   become: true
-  become_user: jenkins
+  become_user: ubuntu
   changed_when: false
 
 - name: Create application namespace
@@ -57,7 +57,7 @@
   args:
     executable: /bin/bash
   become: true
-  become_user: jenkins
+  become_user: ubuntu
   register: ns_result
   changed_when: "'created' in ns_result.stdout or 'configured' in ns_result.stdout"
 
@@ -73,7 +73,7 @@
   args:
     executable: /bin/bash
   become: true
-  become_user: jenkins
+  become_user: ubuntu
   no_log: true
   register: secret_result
   changed_when: "'created' in secret_result.stdout or 'configured' in secret_result.stdout"
@@ -91,8 +91,8 @@
       [Service]
       Type=oneshot
       RemainAfterExit=yes
-      User=jenkins
-      Environment=HOME=/var/lib/jenkins
+      User=ubuntu
+      Environment=HOME=/home/ubuntu
       ExecStart=/usr/local/bin/minikube start
       ExecStop=/usr/local/bin/minikube stop
       TimeoutStartSec=600
@@ -106,7 +106,7 @@
     enabled: true
     daemon_reload: true
 
-- name: Give the ubuntu user kubectl access (read the jenkins kubeconfig)
+- name: Short alias for kubectl
   ansible.builtin.lineinfile:
     path: /home/ubuntu/.bashrc
-    line: "alias k='sudo -u jenkins -H kubectl'"
+    line: "alias k=kubectl"

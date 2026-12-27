@@ -1,0 +1,8 @@
+# Non-secret settings. Passwords are in the Secret "ecobuild-db", created by Ansible.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecobuild-config
+  namespace: ecobuild
+data:
+  DB_HOST: db
