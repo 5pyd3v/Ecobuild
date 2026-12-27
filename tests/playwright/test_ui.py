@@ -13,7 +13,7 @@ PASSWORD = f"Pw#{uuid.uuid4().hex[:10]}"
 
 def test_1_landing_page(page: Page):
     page.goto(f"{BASE}/index.html")
-    expect(page.locator(".btn-login")).to_be_visible()
+    expect(page.locator("button[onclick*='loginModal']")).to_be_visible()
     expect(page.locator(".btn-signup")).to_be_visible()
 
 
@@ -29,7 +29,7 @@ def test_2_signup(page: Page):
 
 def login(page: Page, password: str):
     page.goto(f"{BASE}/index.html")
-    page.click(".btn-login")
+    page.click("button[onclick*='loginModal']")
     page.fill("#loginModal #username", USER)
     page.fill("#loginModal #password", password)
     page.click("#loginModal button[type=submit]")
