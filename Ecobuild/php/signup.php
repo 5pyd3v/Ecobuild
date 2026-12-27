@@ -98,7 +98,7 @@ try {
 
     echo json_encode([
         'success' => true,
-        'message' => 'Account created successfully! Redirecting to Home Page'
+        'message' => 'Acount saved successfully! Redirecting to Home Page'
     ]);
 
 } catch (PDOException $e) {
