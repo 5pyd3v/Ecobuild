@@ -29,5 +29,5 @@
   ansible.builtin.shell: |
     docker inspect cadvisor >/dev/null 2>&1 || docker run -d --name cadvisor --restart unless-stopped \
       -p 8082:8080 -v /:/rootfs:ro -v /var/run:/var/run:ro -v /sys:/sys:ro \
-      -v /var/lib/docker/:/var/lib/docker:ro gcr.io/cadvisor/cadvisor:{{ cadvisor_version }}
+      -v /var/lib/docker/:/var/lib/docker:ro ghcr.io/google/cadvisor:{{ cadvisor_version }}
   changed_when: false
