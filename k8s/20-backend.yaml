@@ -31,6 +31,10 @@ spec:
     metadata:
       labels: { app: ecobuild, tier: backend }
     spec:
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
       containers:
         - name: php
           image: ecobuild-backend:__TAG__

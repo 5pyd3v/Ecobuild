@@ -12,4 +12,6 @@ COPY php/ /var/www/html/
 # Set Apache working directory
 WORKDIR /var/www/html
 
+USER www-data
+
 EXPOSE 80

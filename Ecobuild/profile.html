@@ -126,14 +126,14 @@
             <div class="edit-section" id="editMode">
                 <h3 style="margin-bottom:15px; color:#2d3436;">Update Details</h3>
                 <form onsubmit="updateProfile(event)">
-                    <label class="label">New Username</label>
-                    <input type="text" id="newUsername" placeholder="Enter new username">
+                    <label class="label" for="newUsername">New Username</label>
+                    <input type="text" id="newUsername" aria-label="New username" placeholder="Enter new username">
                     
-                    <label class="label">New Password</label>
-                    <input type="password" id="newPassword" placeholder="Min 6 characters">
+                    <label class="label" for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" aria-label="New password" placeholder="Min 6 characters">
                     
-                    <label class="label">Confirm Password</label>
-                    <input type="password" id="confirmPassword" placeholder="Re-type password">
+                    <label class="label" for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" aria-label="Confirm password" placeholder="Re-type password">
                     
                     <div style="display:flex; gap:10px;">
                         <button type="submit" class="btn btn-save">Save</button>
